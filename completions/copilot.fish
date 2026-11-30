@@ -1,11 +1,13 @@
 # Print an optspec for argparse to handle cmd's options that are independent of any subcommand.
 function __fish_copilot_global_optspecs
-    string join \n effort= no-remote-export v/version i/interactive= fleet p/prompt= trust-folder s/silent disable-client-telemetry enable-memory model= reasoning-effort= context= auto-tier= fusion-tier= enable-reasoning-summaries agent= r/resume= continue n/name= session-id= new-session-id= connect= cloud w/worktree= allow-all-tools allow-all-paths disallow-temp-dir banner screen-reader plain-diff C= log-dir= extension-sdk-path= config-dir= log-level= save-trajectory-output= prefer-version= stream= output-format= share= share-gist add-dir= attachment= disable-mcp-server= disable-builtin-mcps enable-all-github-mcp-tools add-github-mcp-toolset= add-github-mcp-tool= plugin-dir= additional-mcp-config= mcp-github-auth= allow-all-mcp-server-instructions additional-content-exclusion-policies= allow-tool= deny-tool= available-tools= excluded-tools= secret-env-vars= allow-url= deny-url= allow-all-urls allow-all yolo max-autopilot-continues= mode= autopilot plan experimental bash-env= mouse= show-timing server ui-server headless managed-server acp stdio host= disable-remote-sessions remote sync-session= port= session-idle-timeout= auth-token-env= log-interactive-shells print-debug-info collect-debug-logs= collect-debug-logs-output= ahp= ahp-authenticate= environment= host-environment= host-compute-id= host-ahp host-ahp-token= host-ahp-disable-token host-ahp-listen= host-directory= host-allow-session-creation sandbox dynamic-retrieval= enable-mcp-server= max-ai-credits= assisted-approval embedded-host usage-output-file= no-custom-instructions no-auto-update no-ask-user no-color no-experimental no-bash-env no-mouse no-auto-login no-sandbox no-eager-powershell-resolution h/help
+    string join \n effort= no-remote-export v/version i/interactive= fleet p/prompt= decision= choice= trust-folder s/silent disable-client-telemetry enable-memory model= reasoning-effort= context= auto-tier= fusion-tier= enable-reasoning-summaries agent= r/resume= continue n/name= session-id= new-session-id= connect= cloud w/worktree= allow-all-tools allow-all-paths disallow-temp-dir banner screen-reader plain-diff C= log-dir= extension-sdk-path= config-dir= log-level= save-trajectory-output= prefer-version= stream= output-format= share= share-gist add-dir= attachment= disable-mcp-server= disable-builtin-mcps enable-all-github-mcp-tools add-github-mcp-toolset= add-github-mcp-tool= plugin-dir= additional-mcp-config= mcp-github-auth= allow-all-mcp-server-instructions additional-content-exclusion-policies= allow-tool= deny-tool= available-tools= excluded-tools= secret-env-vars= allow-url= deny-url= allow-all-urls allow-all yolo max-autopilot-continues= mode= autopilot plan experimental bash-env= mouse= show-timing server ui-server headless managed-server acp stdio host= disable-remote-sessions remote sync-session= port= session-idle-timeout= auth-token-env= log-interactive-shells print-debug-info collect-debug-logs= collect-debug-logs-output= ahp= ahp-authenticate= environment= host-environment= host-compute-id= host-ahp host-ahp-token= host-ahp-disable-token host-ahp-listen= host-directory= host-allow-session-creation sandbox dynamic-retrieval= enable-mcp-server= max-ai-credits= assisted-approval embedded-host usage-output-file= no-custom-instructions no-auto-update no-ask-user no-color no-experimental no-bash-env no-mouse no-auto-login no-sandbox no-eager-powershell-resolution h/help
 end
 
 function __fish_copilot_parser_tokens
     set -l tokens (commandline -opc)
     set -e tokens[1]
+    # `seq 0` counts down through 0, and fish rejects `$tokens[0]`.
+    set -q tokens[1]; or return
     for i in (seq (count $tokens))
         test "$tokens[$i]" = --; and break
         set -l next (math $i + 1)
@@ -39,6 +41,9 @@ end
 
 complete -c copilot -n "__fish_copilot_needs_command" -s i -l interactive -d 'Start interactive mode and automatically execute this prompt' -r
 complete -c copilot -n "__fish_copilot_needs_command" -s p -l prompt -d 'Execute a prompt in non-interactive mode (exits after completion)' -r
+complete -c copilot -n "__fish_copilot_needs_command" -l decision -d 'Use one-shot decision inference instead of the agent loop (requires -p/--prompt and DECISIONS_API opt-in via COPILOT_CLI_ENABLED_FEATURE_FLAGS; piped stdin is context). Refusals exit with a nonzero status.' -r -f -a "boolean\t''
+choice\t''"
+complete -c copilot -n "__fish_copilot_needs_command" -l choice -d 'Allowed answer for --decision choice (repeat at least twice)' -r
 complete -c copilot -n "__fish_copilot_needs_command" -l model -d 'Set the AI model to use (use \'auto\' to let Copilot pick automatically)' -r -f -a "auto\t''
 fusion\t''
 claude-sonnet-5.5\t''
@@ -47,22 +52,26 @@ claude-fable-5.2\t''
 claude-fable-5.1\t''
 claude-fable-5\t''
 claude-opus-5.5\t''
-claude-opus-5\t''
 claude-opus-4.8\t''
 claude-opus-4.8-fast\t''
 claude-sonnet-4.6\t''
 claude-haiku-5.5\t''
 claude-haiku-4.5\t''
+gpt-6.2-sol\t''
+gpt-6.2-astra\t''
 gpt-6.1-sol\t''
 gpt-6.1-terra\t''
 gpt-6-sol\t''
 gpt-6-luna\t''
 gpt-6-astra\t''
 gpt-5.6-sol\t''
-gpt-5.6-terra\t''
 gpt-5.6-luna\t''
 gpt-5.3-codex\t''
+mai-code-2\t''
+mai-code-2-flash\t''
 mai-code-1.1-flash\t''
+gemini-4-neon\t''
+gemini-4-hydrogen\t''
 gemini-4-carbon\t''
 gemini-4-argon\t''
 gemini-3.8-flash\t''
@@ -88,7 +97,7 @@ complete -c copilot -n "__fish_copilot_needs_command" -l connect -d 'Connect dir
 complete -c copilot -n "__fish_copilot_needs_command" -s w -l worktree -d 'Create or reuse an isolated git worktree and start the session inside it (name is optional; the location follows the worktreePathTemplate setting)' -r
 complete -c copilot -n "__fish_copilot_needs_command" -s C -d 'Change working directory before doing anything else' -r
 complete -c copilot -n "__fish_copilot_needs_command" -l log-dir -d 'Set log file directory (default: ~/.copilot/logs/)' -r
-complete -c copilot -n "__fish_copilot_needs_command" -l extension-sdk-path -d 'Override the bundled @github/copilot-sdk injected into extension subprocesses with a local `copilot-sdk/` folder. Invalid paths fall back to the bundled SDK.' -r
+complete -c copilot -n "__fish_copilot_needs_command" -l extension-sdk-path -d 'Override the bundled @microsoft/copilot-sdk injected into extension subprocesses with a local `copilot-sdk/` folder. Invalid paths fall back to the bundled SDK.' -r
 complete -c copilot -n "__fish_copilot_needs_command" -l config-dir -d 'Set the configuration directory (default: ~/.copilot). Deprecated: use COPILOT_HOME env var instead.' -r
 complete -c copilot -n "__fish_copilot_needs_command" -l log-level -d 'Set the log level' -r -f -a "none\t''
 error\t''
@@ -106,7 +115,7 @@ json\t''"
 complete -c copilot -n "__fish_copilot_needs_command" -l share -d 'Share session to markdown file after completion in non-interactive mode (default: ./copilot-session-<id>.md)' -r
 complete -c copilot -n "__fish_copilot_needs_command" -l add-dir -d 'Allow file access to a directory and load its .github/skills and .github/agents as trusted configuration (can be used multiple times). A relative path resolves against the session working directory (the --resume/--worktree/-C directory), whatever order the options appear in' -r
 complete -c copilot -n "__fish_copilot_needs_command" -l attachment -d 'Attach a file (image or native document) to the initial prompt; only valid in non-interactive mode (can be used multiple times)' -r
-complete -c copilot -n "__fish_copilot_needs_command" -l disable-mcp-server -d 'Disable a specific MCP server (can be used multiple times)' -r
+complete -c copilot -n "__fish_copilot_needs_command" -l disable-mcp-server -d 'Disable an MCP server by name (case-insensitive; exact matches take precedence; repeatable)' -r
 complete -c copilot -n "__fish_copilot_needs_command" -l add-github-mcp-toolset -d 'Add a toolset to enable for the GitHub MCP server in addition to the default CLI subset (can be used multiple times). Use "default" for the server\'s default toolsets or "all" for all toolsets.' -r
 complete -c copilot -n "__fish_copilot_needs_command" -l add-github-mcp-tool -d 'Add a tool to enable for the GitHub MCP server instead of the default CLI subset (can be used multiple times). Use "*" for all tools.' -r
 complete -c copilot -n "__fish_copilot_needs_command" -l plugin-dir -d 'Load a plugin from a local directory (can be used multiple times). A relative path resolves against the session working directory (the --resume/--worktree/-C directory), whatever order the options appear in' -r
@@ -185,7 +194,7 @@ complete -c copilot -n "__fish_copilot_needs_command" -l host-ahp -d 'Experiment
 complete -c copilot -n "__fish_copilot_needs_command" -l host-ahp-disable-token -d 'Disable only the local connection token for --host-ahp. GitHub authentication and authorization are still required.'
 complete -c copilot -n "__fish_copilot_needs_command" -l host-allow-session-creation -d 'Allow remote clients to create new sessions on this host for this launch only (does not change your saved ahpEnvironment.allowCreatingNewSessions setting)'
 complete -c copilot -n "__fish_copilot_needs_command" -l sandbox -d 'Run this session\'s shell commands inside the OS-level sandbox for this run only (does not change your saved sandbox setting)'
-complete -c copilot -n "__fish_copilot_needs_command" -l assisted-approval -d 'Review tool permission requests with the assisted-approval safety judge instead of approving them outright. The judge is probabilistic and not a security boundary. Equivalent to the `assisted` mode of /permissions. Takes precedence over --allow-all-tools when the judge engages. Ignored, with a warning, when AUTO_APPROVAL is explicitly disabled or managed policy blocks it. (env: COPILOT_ASSISTED_APPROVAL)'
+complete -c copilot -n "__fish_copilot_needs_command" -l assisted-approval -d 'Review tool permission requests with the assisted-approval safety judge instead of approving them outright. The judge is probabilistic and not a security boundary. Equivalent to the `assisted` mode of /permissions. Takes precedence over --allow-all-tools when the judge engages. Ignored, with a warning, when managed policy blocks it. (env: COPILOT_ASSISTED_APPROVAL)'
 complete -c copilot -n "__fish_copilot_needs_command" -l embedded-host -d 'Run as an in-process FFI embedded host (Rust engine driven over the C ABI; no stdio/TCP transport)'
 complete -c copilot -n "__fish_copilot_needs_command" -l no-custom-instructions -d 'Disable loading of custom instructions from AGENTS.md and related files'
 complete -c copilot -n "__fish_copilot_needs_command" -l no-auto-update -d 'Disable downloading CLI updates automatically. Copilot then runs the version bundled in the executable you launched rather than a newer previously downloaded one'
@@ -217,7 +226,7 @@ complete -c copilot -n "__fish_copilot_needs_command" -f -a "sandbox" -d 'Manage
 complete -c copilot -n "__fish_copilot_needs_command" -f -a "taskbar-selftest" -d 'Diagnose the Windows taskbar-presence (Forerunner) pipeline'
 complete -c copilot -n "__fish_copilot_needs_command" -f -a "completion" -d 'Generate a shell completion script'
 complete -c copilot -n "__fish_copilot_using_subcommand app" -s h -l help -d 'Print help (see more with \'--help\')'
-complete -c copilot -n "__fish_copilot_using_subcommand login" -l host -d 'GitHub host URL (default: https://github.com)' -r
+complete -c copilot -n "__fish_copilot_using_subcommand login" -l host -d 'GitHub host URL (overrides COPILOT_GH_HOST and GH_HOST)' -r
 complete -c copilot -n "__fish_copilot_using_subcommand login" -l config-dir -d 'Set the configuration directory (deprecated: use COPILOT_HOME env var)' -r
 complete -c copilot -n "__fish_copilot_using_subcommand login" -l device-code -d 'Authenticate using the OAuth device code flow (default in remote environments, CI, and non-interactive Linux with no display)'
 complete -c copilot -n "__fish_copilot_using_subcommand login" -l web-flow -d 'Authenticate using the browser (web) flow (default on local desktops)'
@@ -364,7 +373,20 @@ complete -c copilot -n "__fish_copilot_using_subcommand sandbox; and __fish_seen
 complete -c copilot -n "__fish_copilot_using_subcommand taskbar-selftest" -l strict -d 'Exit non-zero unless tasks.json was actually written'
 complete -c copilot -n "__fish_copilot_using_subcommand taskbar-selftest" -s h -l help -d 'Print help (see more with \'--help\')'
 complete -c copilot -n "__fish_copilot_using_subcommand completion" -s h -l help -d 'Print help (see more with \'--help\')'
-complete -c copilot -l model -r -f -a 'auto fusion claude-sonnet-5.5 claude-sonnet-5 claude-fable-5.2 claude-fable-5.1 claude-fable-5 claude-opus-5.5 claude-opus-5 claude-opus-4.8 claude-opus-4.8-fast claude-sonnet-4.6 claude-haiku-5.5 claude-haiku-4.5 gpt-6.1-sol gpt-6.1-terra gpt-6-sol gpt-6-luna gpt-6-astra gpt-5.6-sol gpt-5.6-terra gpt-5.6-luna gpt-5.3-codex mai-code-1.1-flash gemini-4-carbon gemini-4-argon gemini-3.8-flash grok-4.7 grok-4.6 kimi-k3'
+function __fish_copilot_positional_at
+    set -l op $argv[1]
+    set -l slot $argv[2]
+    set -l depth $argv[3]
+    set -e argv[1..3]
+    set -l specs $argv
+    argparse -s (__fish_copilot_global_optspecs) -- (__fish_copilot_parser_tokens) 2>/dev/null
+    or return
+    argparse $specs -- $argv 2>/dev/null
+    or return 0
+    test (math (count $argv) - $depth) $op $slot
+end
+complete -c copilot -l decision -r -f -a 'boolean choice'
+complete -c copilot -l model -r -f -a 'auto fusion claude-sonnet-5.5 claude-sonnet-5 claude-fable-5.2 claude-fable-5.1 claude-fable-5 claude-opus-5.5 claude-opus-4.8 claude-opus-4.8-fast claude-sonnet-4.6 claude-haiku-5.5 claude-haiku-4.5 gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6.1-terra gpt-6-sol gpt-6-luna gpt-6-astra gpt-5.6-sol gpt-5.6-luna gpt-5.3-codex mai-code-2 mai-code-2-flash mai-code-1.1-flash gemini-4-neon gemini-4-hydrogen gemini-4-carbon gemini-4-argon gemini-3.8-flash grok-4.7 grok-4.6 kimi-k3'
 complete -c copilot -l reasoning-effort -r -f -a 'none minimal low medium high xhigh max'
 complete -c copilot -l context -r -f -a 'default long_context'
 complete -c copilot -l log-level -r -f -a 'none error warning info debug all default'
@@ -373,11 +395,11 @@ complete -c copilot -l output-format -r -f -a 'text json'
 complete -c copilot -l mode -r -f -a 'interactive plan autopilot'
 complete -c copilot -l sync-session -r -f -a 'on off'
 complete -c copilot -l ahp-authenticate -r -f -a 'github'
-complete -c copilot -n "__fish_copilot_using_subcommand update" -f -a 'stable prerelease'
+complete -c copilot -n "__fish_copilot_using_subcommand update; and __fish_copilot_positional_at -eq 0 1 h/help" -f -a 'stable prerelease'
 complete -c copilot -l output -r -f -a 'json'
 complete -c copilot -l on-conflict -r -f -a 'skip error'
 complete -c copilot -l transport -r -f -a 'stdio http sse'
-complete -c copilot -n "__fish_copilot_using_subcommand completion" -f -a 'bash zsh fish'
+complete -c copilot -n "__fish_copilot_using_subcommand completion; and __fish_copilot_positional_at -eq 0 1 h/help" -f -a 'bash zsh fish'
 
 # Copyright (c) Microsoft Corporation. All rights reserved.
 function __copilot_config_context
@@ -458,11 +480,11 @@ function __copilot_config_candidates
     if test "$mode" = keys
         switch "$scope"
             case user
-                printf '%s\n' 'ahpEnvironment.acceptRemoteConnections' 'ahpEnvironment.allowCreatingNewSessions' 'ahpEnvironment.computeId' 'ahpEnvironment.name' 'ahpEnvironment.publishNewSessionsByDefault' 'ahpEnvironment.requireConnectionBinding' 'aiSecretDetection' 'allowedUrls' 'askUser' 'assistedApprovalInstructions' 'autoTier' 'autoUpdate' 'autoUpdatesChannel' 'banner' 'bannerStyle' 'bashEnv' 'beep' 'beepOnSchedule' 'commandHistoryMaxSize' 'compactPaste' 'companyAnnouncements' 'connectors' 'contextManagementTools' 'contextTier' 'continueOnAutoMode' 'copyOnCodeBlockClick' 'copyOnSelect' 'customAgents.defaultLocalOnly' 'defaultMode' 'defaultPermissionMode' 'deniedUrls' 'disableAllHooks' 'disabledHooks' 'disabledMcpServers' 'disabledSkills' 'dynamicRetrieval.mcp' 'dynamicRetrieval.skills' 'editorMode' 'effortLevel' 'enableAllGithubMcpTools' 'enabledMcpServers' 'experimental' 'extensions.disabledExtensions' 'extensions.mode' 'feature_flags.enabled' 'footer.showAgent' 'footer.showAiUsed' 'footer.showBranch' 'footer.showCiStatus' 'footer.showCodeChanges' 'footer.showContextWindow' 'footer.showCustom' 'footer.showDirectory' 'footer.showModelEffort' 'footer.showPullRequest' 'footer.showQuota' 'footer.showSandbox' 'footer.showSchedules' 'footer.showUsername' 'footer.showYolo' 'fusionTier' 'githubMcpInsiders' 'githubMcpTools' 'githubMcpToolsets' 'ide.autoConnect' 'ide.codeProduct' 'ide.openDiffOnEdit' 'ignoredSkillsLocations' 'imageGeneration' 'imageGenerationWatermark' 'includeCoAuthoredBy' 'inlineImageLiveWindow' 'inlineImages' 'keepAlive' 'memory' 'mergeStrategy' 'model' 'modelProviderId' 'mouse' 'notifications' 'pinnedPrompts' 'planContextTier' 'planEffortLevel' 'planModel' 'planModelProviderId' 'powershellFlags' 'proxyKerberosServicePrincipal' 'proxyUrl' 'remoteExport' 'renderHexColors' 'renderMarkdown' 'respectGitignore' 'sandbox.addCurrentWorkingDirectory' 'sandbox.allowBypass' 'sandbox.allowDevToolAccess' 'sandbox.auth.gh' 'sandbox.auth.git' 'sandbox.credentials.envVars.*.injectHosts' 'sandbox.enabled' 'sandbox.sandboxExtensions' 'sandbox.sandboxLspServers' 'sandbox.sandboxMcpServers' 'sandbox.userPolicy.filesystem.deniedPaths' 'sandbox.userPolicy.filesystem.enumeratePaths' 'sandbox.userPolicy.filesystem.readonlyPaths' 'sandbox.userPolicy.filesystem.readwritePaths' 'sandbox.userPolicy.network.allowedHosts' 'sandbox.userPolicy.network.allowLocalNetwork' 'sandbox.userPolicy.network.allowOutbound' 'sandbox.userPolicy.network.blockedHosts' 'sandbox.userPolicy.network.proxy.url' 'sandbox.userPolicy.network.proxy.username' 'screenReader' 'scrollbar' 'sessionManagementTools.close' 'sessionManagementTools.create' 'sessionManagementTools.enabled' 'sessionManagementTools.list' 'sessionManagementTools.message' 'sessionManagementTools.scope' 'showReasoning' 'showTimestamps' 'showToolDurations' 'sidebar.accentActiveSession' 'sidebar.coloredHints' 'sidebar.ctrlCClosesSession' 'sidebar.enabled' 'sidebar.exitClosesSession' 'sidebar.hoverFocus' 'sidebar.showCloseButton' 'sidebar.showHeaderButtons' 'sidebar.showResumableSessions' 'skillDirectories' 'statusLine.padding' 'statusLine.refreshInterval' 'statusLine.type' 'stayInAutopilot' 'stream' 'subagents.contextManagementTools' 'subagents.maxConcurrency' 'subagents.maxDepth' 'tabs.enabled' 'tabs.hide' 'tabs.sort' 'taskbarPresence' 'terminalNotifications' 'terminalProgress' 'theme' 'toolSearch' 'updateTerminalTitle' 'voice.selectedDevice.name' 'voice.selectedDevice.occurrence' 'workflows.logPhaseNames' 'workflows.maxConcurrentRuns' 'worktreeBaseRef' 'worktreePathTemplate'
+                printf '%s\n' 'ahpEnvironment.acceptRemoteConnections' 'ahpEnvironment.allowCreatingNewSessions' 'ahpEnvironment.computeId' 'ahpEnvironment.name' 'ahpEnvironment.publishNewSessionsByDefault' 'ahpEnvironment.requireConnectionBinding' 'aiSecretDetection' 'allowedUrls' 'askUser' 'assistedApprovalInstructions' 'assistedApprovalShareFeedback' 'autoTier' 'autoUpdate' 'autoUpdatesChannel' 'banner' 'bannerStyle' 'bashEnv' 'beep' 'beepOnSchedule' 'commandHistoryMaxSize' 'compactPaste' 'companyAnnouncements' 'connectors' 'contextManagementTools' 'contextTier' 'continueOnAutoMode' 'copyOnCodeBlockClick' 'copyOnSelect' 'customAgents.defaultLocalOnly' 'defaultMode' 'defaultPermissionMode' 'deniedUrls' 'disableAllHooks' 'disabledHooks' 'disabledMcpServers' 'disabledSkills' 'dynamicRetrieval.mcp' 'dynamicRetrieval.skills' 'editorMode' 'effortLevel' 'enableAllGithubMcpTools' 'enabledMcpServers' 'experimental' 'extensions.disabledExtensions' 'extensions.enabled' 'extensions.mode' 'feature_flags.enabled' 'footer.showAgent' 'footer.showAiUsed' 'footer.showBranch' 'footer.showCiStatus' 'footer.showCodeChanges' 'footer.showContextWindow' 'footer.showCustom' 'footer.showDirectory' 'footer.showModelEffort' 'footer.showPullRequest' 'footer.showQuota' 'footer.showSandbox' 'footer.showSchedules' 'footer.showUsername' 'footer.showYolo' 'fusionTier' 'githubMcpInsiders' 'githubMcpTools' 'githubMcpToolsets' 'ide.autoConnect' 'ide.codeProduct' 'ide.openDiffOnEdit' 'ignoredSkillsLocations' 'imageGeneration' 'imageGenerationWatermark' 'includeCoAuthoredBy' 'inlineImageLiveWindow' 'inlineImages' 'keepAlive' 'memory' 'mergeStrategy' 'model' 'modelProviderId' 'mouse' 'notifications' 'pinnedPrompts' 'planContextTier' 'planEffortLevel' 'planModel' 'planModelProviderId' 'powershellFlags' 'proxyKerberosServicePrincipal' 'proxyUrl' 'remoteExport' 'renderHexColors' 'renderMarkdown' 'respectGitignore' 'sandbox.addCurrentWorkingDirectory' 'sandbox.allowBypass' 'sandbox.allowDevToolAccess' 'sandbox.auth.gh' 'sandbox.auth.git' 'sandbox.credentials.envVars.*.injectHosts' 'sandbox.enabled' 'sandbox.sandboxExtensions' 'sandbox.sandboxLspServers' 'sandbox.sandboxMcpServers' 'sandbox.userPolicy.capabilities' 'sandbox.userPolicy.filesystem.deniedPaths' 'sandbox.userPolicy.filesystem.enumeratePaths' 'sandbox.userPolicy.filesystem.readonlyPaths' 'sandbox.userPolicy.filesystem.readwritePaths' 'sandbox.userPolicy.network.allowedHosts' 'sandbox.userPolicy.network.allowLocalNetwork' 'sandbox.userPolicy.network.allowOutbound' 'sandbox.userPolicy.network.blockedHosts' 'sandbox.userPolicy.network.extraCaCertificates' 'sandbox.userPolicy.network.proxy.url' 'sandbox.userPolicy.network.proxy.username' 'sandbox.userPolicy.seatbelt.extraMachLookups' 'screenReader' 'scrollbar' 'sessionManagementTools.close' 'sessionManagementTools.create' 'sessionManagementTools.enabled' 'sessionManagementTools.list' 'sessionManagementTools.message' 'sessionManagementTools.scope' 'showReasoning' 'showTimelineTimestamps' 'showTimestamps' 'showToolDurations' 'sidebar.accentActiveSession' 'sidebar.coloredHints' 'sidebar.ctrlCClosesSession' 'sidebar.enabled' 'sidebar.exitClosesSession' 'sidebar.hoverFocus' 'sidebar.showCloseButton' 'sidebar.showHeaderButtons' 'sidebar.showResumableSessions' 'skillDirectories' 'statusLine.padding' 'statusLine.refreshInterval' 'statusLine.type' 'stayInAutopilot' 'stream' 'subagents.contextManagementTools' 'subagents.maxConcurrency' 'subagents.maxDepth' 'tabs.enabled' 'tabs.hide' 'tabs.sort' 'taskbarPresence' 'terminalNotifications' 'terminalProgress' 'theme' 'timelineExpansion' 'toolSearch' 'updateTerminalTitle' 'voice.selectedDevice.name' 'voice.selectedDevice.occurrence' 'workflows.logPhaseNames' 'workflows.maxConcurrentRuns' 'worktreeBaseRef' 'worktreePathTemplate'
             case repo
                 printf '%s\n' 'autoTier' 'companyAnnouncements' 'contextTier' 'deniedUrls' 'disableAllHooks' 'disabledMcpServers' 'disabledSkills' 'effortLevel' 'includeCoAuthoredBy' 'mergeStrategy' 'model' 'modelProviderId' 'respectGitignore' 'skillDirectories'
             case read
-                printf '%s\n' 'ahpEnvironment.acceptRemoteConnections' 'ahpEnvironment.allowCreatingNewSessions' 'ahpEnvironment.computeId' 'ahpEnvironment.name' 'ahpEnvironment.publishNewSessionsByDefault' 'ahpEnvironment.requireConnectionBinding' 'aiSecretDetection' 'allowedUrls' 'askUser' 'assistedApprovalInstructions' 'autoTier' 'autoUpdate' 'autoUpdatesChannel' 'banner' 'bannerStyle' 'bashEnv' 'beep' 'beepOnSchedule' 'builtInAgents.rubberDuck' 'builtInAgents.rubberDuckAutoInvoke' 'commandHistoryMaxSize' 'compactPaste' 'companyAnnouncements' 'connectors' 'contextManagementTools' 'contextTier' 'continueOnAutoMode' 'copilotUrl' 'copyOnCodeBlockClick' 'copyOnSelect' 'customAgents.defaultLocalOnly' 'defaultMode' 'defaultPermissionMode' 'deniedUrls' 'disableAllHooks' 'disabledHooks' 'disabledMcpServers' 'disabledSkills' 'dynamicRetrieval.mcp' 'dynamicRetrieval.skills' 'editorMode' 'effortLevel' 'enableAllGithubMcpTools' 'enabledMcpServers' 'experimental' 'extensions.disabledExtensions' 'extensions.mode' 'feature_flags.enabled' 'footer.showAgent' 'footer.showAiUsed' 'footer.showBranch' 'footer.showCiStatus' 'footer.showCodeChanges' 'footer.showContextWindow' 'footer.showCustom' 'footer.showDirectory' 'footer.showModelEffort' 'footer.showPullRequest' 'footer.showQuota' 'footer.showSandbox' 'footer.showSchedules' 'footer.showUsername' 'footer.showYolo' 'fusionTier' 'githubMcpInsiders' 'githubMcpTools' 'githubMcpToolsets' 'ide.autoConnect' 'ide.codeProduct' 'ide.openDiffOnEdit' 'ignoredSkillsLocations' 'imageGeneration' 'imageGenerationWatermark' 'includeCoAuthoredBy' 'inlineImageLiveWindow' 'inlineImages' 'keepAlive' 'logLevel' 'memory' 'mergeStrategy' 'model' 'modelProviderId' 'mouse' 'notifications' 'permissions.disableBypassPermissionsMode' 'pinnedPrompts' 'planContextTier' 'planEffortLevel' 'planModel' 'planModelProviderId' 'powershellFlags' 'proxyKerberosServicePrincipal' 'proxyUrl' 'remoteExport' 'remoteSessions' 'renderHexColors' 'renderMarkdown' 'respectGitignore' 'sandbox.addCurrentWorkingDirectory' 'sandbox.allowBypass' 'sandbox.allowDevToolAccess' 'sandbox.auth.gh' 'sandbox.auth.git' 'sandbox.credentials.envVars.*.injectHosts' 'sandbox.enabled' 'sandbox.sandboxExtensions' 'sandbox.sandboxLspServers' 'sandbox.sandboxMcpServers' 'sandbox.userPolicy.experimental.seatbelt.keychainAccess' 'sandbox.userPolicy.filesystem.deniedPaths' 'sandbox.userPolicy.filesystem.enumeratePaths' 'sandbox.userPolicy.filesystem.readonlyPaths' 'sandbox.userPolicy.filesystem.readwritePaths' 'sandbox.userPolicy.network.allowedHosts' 'sandbox.userPolicy.network.allowLocalNetwork' 'sandbox.userPolicy.network.allowOutbound' 'sandbox.userPolicy.network.blockedHosts' 'sandbox.userPolicy.network.proxy.password' 'sandbox.userPolicy.network.proxy.url' 'sandbox.userPolicy.network.proxy.username' 'sandbox.userPolicy.seatbelt.keychainAccess' 'screenReader' 'scrollbar' 'sessionManagementTools.close' 'sessionManagementTools.create' 'sessionManagementTools.enabled' 'sessionManagementTools.list' 'sessionManagementTools.message' 'sessionManagementTools.scope' 'shellShortcut' 'showReasoning' 'showTimestamps' 'showTipsOnStartup' 'showToolDurations' 'sidebar.accentActiveSession' 'sidebar.coloredHints' 'sidebar.ctrlCClosesSession' 'sidebar.enabled' 'sidebar.exitClosesSession' 'sidebar.hoverFocus' 'sidebar.showCloseButton' 'sidebar.showHeaderButtons' 'sidebar.showResumableSessions' 'skillDirectories' 'statusLine.command' 'statusLine.padding' 'statusLine.refreshInterval' 'statusLine.type' 'stayInAutopilot' 'storeTokenPlaintext' 'stream' 'streamerMode' 'subagents.contextManagementTools' 'subagents.disabledSubagents' 'subagents.maxConcurrency' 'subagents.maxDepth' 'tabs.enabled' 'tabs.hide' 'tabs.sort' 'taskbarPresence' 'telemetry.capture.identity' 'telemetry.capture.policyDetail' 'telemetry.capture.prompts' 'telemetry.capture.responses' 'telemetry.capture.toolArguments' 'telemetry.capture.toolOutput' 'telemetry.captureContent' 'terminalNotifications' 'terminalProgress' 'theme' 'toolSearch' 'updateTerminalTitle' 'voice.enabled' 'voice.selectedDevice.name' 'voice.selectedDevice.occurrence' 'voice.selectedModel' 'workflows.defaultLimits.maxAiCredits' 'workflows.defaultLimits.maxConcurrentSubagents' 'workflows.defaultLimits.maxTotalSubagents' 'workflows.defaultLimits.timeoutSeconds' 'workflows.logPhaseNames' 'workflows.maxConcurrentRuns' 'worktreeBaseRef' 'worktreePathTemplate'
+                printf '%s\n' 'ahpEnvironment.acceptRemoteConnections' 'ahpEnvironment.allowCreatingNewSessions' 'ahpEnvironment.computeId' 'ahpEnvironment.name' 'ahpEnvironment.publishNewSessionsByDefault' 'ahpEnvironment.requireConnectionBinding' 'aiSecretDetection' 'allowedUrls' 'askUser' 'assistedApprovalInstructions' 'assistedApprovalShareFeedback' 'autoTier' 'autoUpdate' 'autoUpdatesChannel' 'banner' 'bannerStyle' 'bashEnv' 'beep' 'beepOnSchedule' 'builtInAgents.rubberDuck' 'builtInAgents.rubberDuckAutoInvoke' 'commandHistoryMaxSize' 'compactPaste' 'companyAnnouncements' 'connectors' 'contextManagementTools' 'contextTier' 'continueOnAutoMode' 'copilotUrl' 'copyOnCodeBlockClick' 'copyOnSelect' 'customAgents.defaultLocalOnly' 'defaultMode' 'defaultPermissionMode' 'deniedUrls' 'disableAllHooks' 'disabledHooks' 'disabledMcpServers' 'disabledSkills' 'dynamicRetrieval.mcp' 'dynamicRetrieval.skills' 'editorMode' 'effortLevel' 'enableAllGithubMcpTools' 'enabledMcpServers' 'experimental' 'extensions.disabledExtensions' 'extensions.enabled' 'extensions.mode' 'feature_flags.enabled' 'footer.showAgent' 'footer.showAiUsed' 'footer.showBranch' 'footer.showCiStatus' 'footer.showCodeChanges' 'footer.showContextWindow' 'footer.showCustom' 'footer.showDirectory' 'footer.showModelEffort' 'footer.showPullRequest' 'footer.showQuota' 'footer.showSandbox' 'footer.showSchedules' 'footer.showUsername' 'footer.showYolo' 'fusionTier' 'githubMcpInsiders' 'githubMcpTools' 'githubMcpToolsets' 'ide.autoConnect' 'ide.codeProduct' 'ide.openDiffOnEdit' 'ignoredSkillsLocations' 'imageGeneration' 'imageGenerationWatermark' 'includeCoAuthoredBy' 'inlineImageLiveWindow' 'inlineImages' 'keepAlive' 'logLevel' 'memory' 'mergeStrategy' 'model' 'modelProviderId' 'mouse' 'notifications' 'permissions.disableBypassPermissionsMode' 'pinnedPrompts' 'planContextTier' 'planEffortLevel' 'planModel' 'planModelProviderId' 'powershellFlags' 'proxyKerberosServicePrincipal' 'proxyUrl' 'remoteExport' 'remoteSessions' 'renderHexColors' 'renderMarkdown' 'respectGitignore' 'sandbox.addCurrentWorkingDirectory' 'sandbox.allowBypass' 'sandbox.allowDevToolAccess' 'sandbox.auth.gh' 'sandbox.auth.git' 'sandbox.credentials.envVars.*.injectHosts' 'sandbox.enabled' 'sandbox.sandboxExtensions' 'sandbox.sandboxLspServers' 'sandbox.sandboxMcpServers' 'sandbox.userPolicy.capabilities' 'sandbox.userPolicy.experimental.seatbelt.keychainAccess' 'sandbox.userPolicy.filesystem.deniedPaths' 'sandbox.userPolicy.filesystem.enumeratePaths' 'sandbox.userPolicy.filesystem.readonlyPaths' 'sandbox.userPolicy.filesystem.readwritePaths' 'sandbox.userPolicy.network.allowedHosts' 'sandbox.userPolicy.network.allowLocalNetwork' 'sandbox.userPolicy.network.allowOutbound' 'sandbox.userPolicy.network.blockedHosts' 'sandbox.userPolicy.network.extraCaCertificates' 'sandbox.userPolicy.network.proxy.password' 'sandbox.userPolicy.network.proxy.url' 'sandbox.userPolicy.network.proxy.username' 'sandbox.userPolicy.seatbelt.extraMachLookups' 'sandbox.userPolicy.seatbelt.keychainAccess' 'screenReader' 'scrollbar' 'sessionManagementTools.close' 'sessionManagementTools.create' 'sessionManagementTools.enabled' 'sessionManagementTools.list' 'sessionManagementTools.message' 'sessionManagementTools.scope' 'shellShortcut' 'showReasoning' 'showTimelineTimestamps' 'showTimestamps' 'showTipsOnStartup' 'showToolDurations' 'sidebar.accentActiveSession' 'sidebar.coloredHints' 'sidebar.ctrlCClosesSession' 'sidebar.enabled' 'sidebar.exitClosesSession' 'sidebar.hoverFocus' 'sidebar.showCloseButton' 'sidebar.showHeaderButtons' 'sidebar.showResumableSessions' 'skillDirectories' 'statusLine.command' 'statusLine.padding' 'statusLine.refreshInterval' 'statusLine.type' 'stayInAutopilot' 'storeTokenPlaintext' 'stream' 'streamerMode' 'subagents.contextManagementTools' 'subagents.disabledSubagents' 'subagents.maxConcurrency' 'subagents.maxDepth' 'tabs.enabled' 'tabs.hide' 'tabs.sort' 'taskbarPresence' 'telemetry.capture.identity' 'telemetry.capture.policyDetail' 'telemetry.capture.prompts' 'telemetry.capture.responses' 'telemetry.capture.toolArguments' 'telemetry.capture.toolOutput' 'telemetry.captureContent' 'terminalNotifications' 'terminalProgress' 'theme' 'timelineExpansion' 'toolSearch' 'updateTerminalTitle' 'voice.enabled' 'voice.selectedDevice.name' 'voice.selectedDevice.occurrence' 'voice.selectedModel' 'workflows.defaultLimits.maxAiCredits' 'workflows.defaultLimits.maxConcurrentSubagents' 'workflows.defaultLimits.maxTotalSubagents' 'workflows.defaultLimits.timeoutSeconds' 'workflows.logPhaseNames' 'workflows.maxConcurrentRuns' 'worktreeBaseRef' 'worktreePathTemplate'
         end
         return
     end
@@ -492,6 +514,9 @@ function __copilot_config_candidates
             printf '%s\n' 'true' 'false'
         case 'user:assistedApprovalInstructions'
             test "$mode" != remove; or return
+        case 'user:assistedApprovalShareFeedback'
+            test "$mode" != remove; or return
+            printf '%s\n' 'true' 'false'
         case 'user:autoTier' 'repo:autoTier'
             test "$mode" != remove; or return
             printf '%s\n' 'efficiency' 'balance' 'intelligence'
@@ -575,6 +600,9 @@ function __copilot_config_candidates
             test "$mode" != remove; or return
             printf '%s\n' 'true' 'false'
         case 'user:extensions.disabledExtensions'
+        case 'user:extensions.enabled'
+            test "$mode" != remove; or return
+            printf '%s\n' 'true' 'false'
         case 'user:extensions.mode'
             test "$mode" != remove; or return
             printf '%s\n' 'disabled' 'load_only' 'load_and_augment'
@@ -733,6 +761,7 @@ function __copilot_config_candidates
         case 'user:sandbox.sandboxMcpServers'
             test "$mode" != remove; or return
             printf '%s\n' 'true' 'false'
+        case 'user:sandbox.userPolicy.capabilities'
         case 'user:sandbox.userPolicy.filesystem.deniedPaths'
             __fish_complete_path (commandline -ct)
         case 'user:sandbox.userPolicy.filesystem.enumeratePaths'
@@ -749,10 +778,13 @@ function __copilot_config_candidates
             test "$mode" != remove; or return
             printf '%s\n' 'true' 'false'
         case 'user:sandbox.userPolicy.network.blockedHosts'
+        case 'user:sandbox.userPolicy.network.extraCaCertificates'
+            __fish_complete_path (commandline -ct)
         case 'user:sandbox.userPolicy.network.proxy.url'
             test "$mode" != remove; or return
         case 'user:sandbox.userPolicy.network.proxy.username'
             test "$mode" != remove; or return
+        case 'user:sandbox.userPolicy.seatbelt.extraMachLookups'
         case 'user:screenReader'
             test "$mode" != remove; or return
             printf '%s\n' 'true' 'false'
@@ -778,6 +810,9 @@ function __copilot_config_candidates
             test "$mode" != remove; or return
             printf '%s\n' 'all' 'in-process'
         case 'user:showReasoning'
+            test "$mode" != remove; or return
+            printf '%s\n' 'true' 'false'
+        case 'user:showTimelineTimestamps'
             test "$mode" != remove; or return
             printf '%s\n' 'true' 'false'
         case 'user:showTimestamps'
@@ -852,6 +887,9 @@ function __copilot_config_candidates
         case 'user:theme'
             test "$mode" != remove; or return
             printf '%s\n' 'default' 'github' 'dim' 'high-contrast' 'colorblind'
+        case 'user:timelineExpansion'
+            test "$mode" != remove; or return
+            printf '%s\n' 'collapsed' 'groups' 'details'
         case 'user:toolSearch'
             test "$mode" != remove; or return
             printf '%s\n' 'true' 'false'

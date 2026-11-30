@@ -1074,3 +1074,20 @@ function bump-actions --description 'Bump actions for all repositories in the sp
     printf '\n========== FINAL RESULTS ==========\n'
     printf '%s\n' $results
 end
+
+function upg --description "Run update tasks"
+    # point GITHUB_TOKEN at the right env var
+    set -lx GITHUB_TOKEN op://Personal/github-token/token
+    # wake up 1password in advance
+    op run -- true
+    # start with sudo
+    set -l USER (whoami)
+    set -l GROUP (groups | string split " ")[1]
+    # now mise, immediately after sudo, hopefully 1password is still awake
+    op run -- sh -c "mise upgrade && topgrade"
+    # and finally homebrew, no privileges needed unless something calls sudo
+    # but sudo might still be unlocked if we're really lucky
+    brew update
+    brew upgrade --greedy
+    # all done
+end

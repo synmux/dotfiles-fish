@@ -85,8 +85,10 @@ abbr -a carbonyld 'docker run --rm -ti fathyb/carbonyl'
 abbr -a c cargo
 abbr -a ci 'cargo install'
 abbr -a cio composio
-abbr -a claude 'claude --system-prompt="$(serena prompts print-cc-system-prompt-override)"'
+# abbr -a claude 'claude --system-prompt="$(serena prompts print-cc-system-prompt-override)"'
 abbr -a cm chezmoi
+abbr -a cma 'chezmoi add'
+abbr -a cmae 'chezmoi add --encrypt'
 abbr -a cme 'chezmoi edit'
 abbr -a cmea 'chezmoi edit --apply'
 abbr -a cmeaf 'chezmoi edit --apply ~/.config/fish/'
@@ -133,7 +135,7 @@ abbr -a gd 'git diff'
 abbr -a genderbase 'cd $HOME/src/github.com/daveio/genderbase'
 abbr -a gf 'git fetch'
 abbr -a gfci 'git -c core.editor="fast-conventional editor" commit'
-abbr -a ght 'GITHUB_TOKEN="op://Personal/GitHub Personal Access Token/token" op run --'
+abbr -a ght 'GITHUB_TOKEN="op://Personal/github-token/token" op run --'
 abbr -a gl glooctl
 abbr -a glog 'git log'
 abbr -a gp 'git p'
@@ -163,23 +165,23 @@ abbr -a ls 'eza --icons=always --hyperlink --git --git-repos --group-directories
 abbr -a m 'open -a MarkViewer'
 abbr -a marksafe 'xattr -rd com.apple.quarantine'
 abbr -a mcsv 'open -a Modern\ CSV'
-abbr -a md 'GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise dev'
-abbr -a mi 'GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise i'
-abbr -a mise 'GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise'
+abbr -a md 'GITHUB_TOKEN=op://Personal/github-token/token op run -- mise dev'
+abbr -a mi 'GITHUB_TOKEN=op://Personal/github-token/token op run -- mise i'
+abbr -a mise 'GITHUB_TOKEN=op://Personal/github-token/token op run -- mise'
 abbr -a mk minikube
 abbr -a mkd 'mkdir -p'
-abbr -a ml 'GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise list'
-abbr -a mout 'GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise outdated'
+abbr -a ml 'GITHUB_TOKEN=op://Personal/github-token/token op run -- mise list'
+abbr -a mout 'GITHUB_TOKEN=op://Personal/github-token/token op run -- mise outdated'
 abbr -a mp 'dekit mprocs'
-abbr -a mpr 'GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise prune'
+abbr -a mpr 'GITHUB_TOKEN=op://Personal/github-token/token op run -- mise prune'
 abbr -a mprocs 'dekit mprocs'
-abbr -a mtr 'GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise trust'
+abbr -a mtr 'GITHUB_TOKEN=op://Personal/github-token/token op run -- mise trust'
 abbr -a mu multipass
 abbr -a mul 'multipass launch --bridged --name primary daily:26.10'
 abbr -a mun 'multipass set local.bridged-network=en7'
 abbr -a mush 'multipass shell'
-abbr -a mup 'GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise upgrade --bump'
-abbr -a muse 'GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise use'
+abbr -a mup 'GITHUB_TOKEN=op://Personal/github-token/token op run -- mise upgrade --bump'
+abbr -a muse 'GITHUB_TOKEN=op://Personal/github-token/token op run -- mise use'
 abbr -a n nerdctl
 abbr -a nas 'command ssh nas'
 abbr -a o orbctl
@@ -205,6 +207,7 @@ abbr -a ppo 'git add -A . && oco --fgm --yes && push'
 abbr -a pping 'prettyping --nolegend'
 abbr -a pr 'gh pr create --fill-verbose'
 abbr -a pu pulumi
+abbr -a pw 'belt pw'
 abbr -a qc quickcommit
 abbr -a rimraf 'rm -rf'
 abbr -a rmq 'xattr -rd com.apple.quarantine'
@@ -240,7 +243,6 @@ abbr -a tu 'trunk upgrade'
 abbr -a tw gittower
 abbr -a ty 'open -a Typora'
 abbr -a u upctl
-abbr -a up 'sudo chown -R dave:staff /opt/homebrew && GITHUB_TOKEN=$__GITHUB_TOKEN topgrade && GITHUB_TOKEN=op://Personal/nd6b2x4fvuepit7rg5rhzipigq/token op run -- mise upgrade --bump'
 abbr -a v vue
 abbr -a venv 'python -m venv'
 abbr -a vi nvim
