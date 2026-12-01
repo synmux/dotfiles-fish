@@ -1,0 +1,249 @@
+#!/usr/bin/env fish
+
+function fail
+    printf '%s\n' "$argv[1]" >&2
+    exit 1
+end
+
+set -l delete 0
+if test (count $argv) -gt 1
+    fail 'Usage: dependabranch [--delete]'
+else if test (count $argv) -eq 1
+    if test "$argv[1]" != --delete
+        fail 'Usage: dependabranch [--delete]'
+    end
+    set delete 1
+end
+
+set -gx GIT_NO_REPLACE_OBJECTS 1
+git rev-parse --show-toplevel >/dev/null
+or exit $status
+set -l shallow (git rev-parse --is-shallow-repository)
+or exit $status
+if test "$shallow" != false
+    fail 'Shallow repository; nothing deleted.'
+end
+set -l grafts (git rev-parse --git-path info/grafts)
+or exit $status
+if test -s "$grafts"
+    fail 'Nonempty grafts file; nothing deleted.'
+end
+set -l object_format (git rev-parse --show-object-format)
+or exit $status
+if not contains -- "$object_format" sha1 sha256
+    fail 'Unsupported object format; nothing deleted.'
+end
+
+function destinations
+    set -g fetch_urls (git remote get-url --all origin)
+    or return $status
+    set -g push_urls (git remote get-url --push --all origin)
+    or return $status
+    if test (count $fetch_urls) -ne 1; or test (count $push_urls) -ne 1
+        printf '%s\n' 'Expected exactly one fetch URL and one push URL.' >&2
+        return 1
+    end
+    if test "$fetch_urls[1]" != "$push_urls[1]"
+        printf '%s\n' 'Fetch and push URLs differ.' >&2
+        return 1
+    end
+end
+
+destinations
+or exit $status
+set -l url "$fetch_urls[1]"
+set -l tmp (mktemp -d)
+or exit $status
+
+function clean_git
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_SHALLOW_FILE -u GIT_REPLACE_REF_BASE -u GIT_GRAFT_FILE -u GIT_TEMPLATE_DIR -u GIT_NAMESPACE -u GIT_CONFIG_PARAMETERS GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0 GIT_NO_REPLACE_OBJECTS=1 git $argv
+end
+
+function cleanup --no-scope-shadowing
+    command rm -rf -- "$tmp"
+    or printf 'Warning: could not remove temporary directory: %s\n' "$tmp" >&2
+end
+
+clean_git init --bare --object-format="$object_format" "$tmp/repo.git" >/dev/null
+or begin
+    set -l s $status
+    cleanup
+    exit $s
+end
+
+function isolated_git --no-scope-shadowing
+    clean_git --git-dir="$tmp/repo.git" $argv
+end
+
+function get_head --no-scope-shadowing
+    set -g head_ref
+    set -g head_oid
+    set -l advertisement (isolated_git ls-remote --symref --exit-code -- "$url" HEAD)
+    or return $status
+    for line in $advertisement
+        set -l fields (string split \t -- "$line")
+        if test (count $fields) -ne 2; or test "$fields[2]" != HEAD
+            return 1
+        end
+        if string match -q 'ref: refs/heads/*' -- "$fields[1]"
+            set -a head_ref (string sub -s 6 -- "$fields[1]")
+        else if string match -qr '^[0-9a-f]{40}([0-9a-f]{24})?$' -- "$fields[1]"
+            set -a head_oid "$fields[1]"
+        else
+            return 1
+        end
+    end
+    if test (count $head_ref) -ne 1; or test (count $head_oid) -ne 1
+        return 1
+    end
+    isolated_git check-ref-format "$head_ref[1]" >/dev/null
+    or return $status
+    if test "$object_format" = sha1; and test (string length -- "$head_oid[1]") -ne 40
+        return 1
+    end
+    if test "$object_format" = sha256; and test (string length -- "$head_oid[1]") -ne 64
+        return 1
+    end
+end
+
+get_head
+or begin
+    set -l s $status
+    printf '%s\n' 'Cannot determine origin HEAD; nothing deleted.' >&2
+    cleanup
+    exit $s
+end
+set -l default_ref "$head_ref[1]"
+set -l default_oid "$head_oid[1]"
+
+set -l advertisement (isolated_git ls-remote --refs --exit-code -- "$url" "$default_ref" 'refs/heads/dependabot/*')
+or begin
+    set -l s $status
+    cleanup
+    exit $s
+end
+set -l candidate_refs
+set -l candidate_oids
+set -l default_count 0
+for line in $advertisement
+    set -l fields (string split \t -- "$line")
+    if test (count $fields) -ne 2
+        cleanup
+        fail 'Invalid ref advertisement; nothing deleted.'
+    end
+    if not string match -qr '^[0-9a-f]{40}([0-9a-f]{24})?$' -- "$fields[1]"
+        cleanup
+        fail 'Invalid object ID; nothing deleted.'
+    end
+    if test (string length -- "$fields[1]") -ne (string length -- "$default_oid")
+        cleanup
+        fail 'Unexpected object format; nothing deleted.'
+    end
+    isolated_git check-ref-format "$fields[2]" >/dev/null
+    or begin
+        cleanup
+        fail 'Invalid ref name; nothing deleted.'
+    end
+    if test "$fields[2]" = "$default_ref"
+        set default_count (math $default_count + 1)
+        if test "$fields[1]" != "$default_oid"
+            cleanup
+            fail 'Origin HEAD changed; nothing deleted.'
+        end
+    else if string match -q 'refs/heads/dependabot/*' -- "$fields[2]"
+        if contains -- "$fields[2]" $candidate_refs
+            cleanup
+            fail 'Duplicate advertised ref; nothing deleted.'
+        end
+        set -a candidate_refs "$fields[2]"
+        set -a candidate_oids "$fields[1]"
+    end
+end
+if test $default_count -ne 1
+    cleanup
+    fail 'Missing or duplicate default ref; nothing deleted.'
+end
+
+set -l refspecs "+$default_ref:refs/snapshot/default"
+set -l i 0
+for ref in $candidate_refs
+    set i (math $i + 1)
+    set -a refspecs "+$ref:refs/snapshot/candidate/$i"
+end
+isolated_git fetch --no-tags --no-write-fetch-head --no-recurse-submodules -- "$url" $refspecs
+or begin
+    set -l s $status
+    cleanup
+    exit $s
+end
+set -l fetched (isolated_git rev-parse --verify 'refs/snapshot/default^{commit}')
+or begin
+    set -l s $status
+    cleanup
+    exit $s
+end
+if test "$fetched" != "$default_oid"
+    cleanup
+    fail 'Default branch changed during fetch; nothing deleted.'
+end
+set -l leases
+set -l deletions
+set i 0
+for ref in $candidate_refs
+    set i (math $i + 1)
+    set -l oid (isolated_git rev-parse --verify "refs/snapshot/candidate/$i^{commit}")
+    or begin
+        set -l s $status
+        cleanup
+        exit $s
+    end
+    if test "$oid" != "$candidate_oids[$i]"
+        cleanup
+        fail 'Candidate changed during fetch; nothing deleted.'
+    end
+    isolated_git merge-base --is-ancestor "$oid" "$default_oid"
+    set -l s $status
+    if test $s -eq 0
+        set -a leases "--force-with-lease=$ref:$oid"
+        set -a deletions ":$ref"
+        printf 'Merged candidate: %s %s\n' "$ref" "$oid"
+    else if test $s -ne 1
+        cleanup
+        exit $s
+    end
+end
+if test (count $deletions) -eq 0
+    printf '%s\n' 'No merged origin dependabot/ branches.'
+    cleanup
+    exit 0
+end
+if test $delete -eq 0
+    printf '%s\n' 'Preview only; pass --delete to delete these branches.'
+    cleanup
+    exit 0
+end
+
+destinations
+or begin
+    set -l s $status
+    cleanup
+    exit $s
+end
+if test "$url" != "$fetch_urls[1]"
+    cleanup
+    fail 'Origin destination changed; nothing deleted.'
+end
+get_head
+or begin
+    set -l s $status
+    cleanup
+    fail 'Cannot recheck origin HEAD; nothing deleted.'
+end
+if test "$head_ref[1]" != "$default_ref"; or test "$head_oid[1]" != "$default_oid"
+    cleanup
+    fail 'Origin HEAD changed before push; nothing deleted.'
+end
+isolated_git -c push.followTags=false -c push.recurseSubmodules=no push --atomic --no-follow-tags --recurse-submodules=no $leases -- "$url" $deletions
+set -l push_status $status
+cleanup
+exit $push_status
