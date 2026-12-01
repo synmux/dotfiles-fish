@@ -29,3 +29,4 @@ fish_add_path $HOME/.opencode/bin
 fish_add_path $HOME/.miyo/bin
 fish_add_path $HOME/Library/Android/sdk/platform-tools
 fish_add_path $HOME/.cludcode/bin
+fish_add_path $HOME/.config/fish/scripts
