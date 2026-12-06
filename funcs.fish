@@ -676,8 +676,9 @@ function merge-all --description "Merge all open PRs"
 
         # Merge the PR
         echo "Merging $owner/$repo #$number"
-        gh api -X PUT repos/$owner/$repo/pulls/$number/merge \
-            -f merge_method=merge
+        # gh api -X PUT repos/$owner/$repo/pulls/$number/merge \
+        #     -f merge_method=merge
+        gh pr merge $number --delete-branch=true --merge=true --repo $owner/$repo
     end
 end
 
