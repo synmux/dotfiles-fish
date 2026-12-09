@@ -3,6 +3,7 @@
 
     # macOS
     eval (/opt/homebrew/bin/brew shellenv fish)
+    source $HOME/.config/fish/pico-sdk.fish
     function mw --wraps mise -a command args -d "Run mise ensuring dependencies and flags"
         for i in gettext libdeflate pcre2 pkgconf tcl-tk xz
             if not brew list $i >/dev/null 2>&1
