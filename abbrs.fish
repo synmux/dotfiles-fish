@@ -249,5 +249,5 @@ abbr -a vi nvim
 abbr -a vim nvim
 abbr -a vue 'pnpm run vue'
 abbr -a w wrangler
-abbr -a y 'yt-dlp --cookies-from-browser chrome --recode-video mp4 --embed-subs --sub-langs "en.*,en-orig" --write-auto-subs'
+abbr -a y 'yt-dlp --cookies-from-browser chrome --recode-video mp4 --embed-subs --sub-langs "live_chat,en.*" --write-auto-subs'
 abbr -a zj zellij
