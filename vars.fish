@@ -46,8 +46,8 @@ set -gx SERVERLESS_FRAMEWORK_FORCE_UPDATE true
 set -gx SHOW_ITERM2_WARNING false
 set -gx SLACK_TEAM_ID T03RUU56D
 set -gx SM $HOME/src/github.com/synmux
-set -gx TAILSCALE_IPV4 (tailscale ip -4)
-set -gx TAILSCALE_IPV6 (tailscale ip -6)
+set -gx TAILSCALE_IPV4 (/usr/local/bin/tailscale ip -4)
+set -gx TAILSCALE_IPV6 (/usr/local/bin/tailscale ip -6)
 set -gx THEFUCK_OVERRIDDEN_ALIASES br,d,dc,g,h,k,l,m,s,vi,vim
 set -gx __UPLOADTHING_TOKEN $__UPLOADTHING_API_KEY
 set -gx VIRTUAL_ENV_DISABLE_PROMPT true

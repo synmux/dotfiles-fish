@@ -209,6 +209,7 @@ abbr -a pr 'gh pr create --fill-verbose'
 abbr -a pu pulumi
 abbr -a pw 'belt pw'
 abbr -a qc quickcommit
+abbr -a rc 'claude rc --chrome --permission-mode bypassPermissions --spawn same-dir'
 abbr -a rimraf 'rm -rf'
 abbr -a rmq 'xattr -rd com.apple.quarantine'
 abbr -a s skaffold
